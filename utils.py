@@ -37,7 +37,7 @@ class AverageMeter(object):
         self.avg = self.sum / self.count
 
 
-def get_optimizer(args, cparameters, dparameters):
+def get_optimizer(args, cparameters, dparameters, extra_params=None):
     """
     Set the optimizer for the model; currently supports only Adam.
     :param args: the current setup arguments to get the learning rate and decay.
@@ -63,6 +63,8 @@ def get_optimizer(args, cparameters, dparameters):
                     'lr': args.learning_rate * args.multiplier_lr * (1. if i==0 else 10.),
                     'weight_decay': 0.
                 })
+        if extra_params:
+            new_params.extend(extra_params)
     else:
         raise ValueError('Parameters of the classifier should be a list..'
                          )
@@ -82,7 +84,7 @@ def get_save_names(clip_name, d_probe, concept_set, save_dir):
 
 def compute_and_save_features(args, model, preprocess,
                               device="cuda", only_text=False,
-                              patchify=False, patch_size=(3, 3)):
+                              patchify=False, patch_size=(4, 4)):
     """
 
     :param val:
@@ -99,15 +101,17 @@ def compute_and_save_features(args, model, preprocess,
     :param patch_size:
     :return:
     """
-    d1, d2, _ = get_loaders(args, patchify=patchify, batch_size=args.batch_size)
+    d1, d2, _ = get_loaders(args, patchify=patchify, batch_size=args.batch_size,
+                            use_test=getattr(args, 'use_test', False))
     datasets = [d1, d2]
     text = get_concepts(args.concept_name, patchify=patchify)
     text = torch.cat([clip.tokenize(f"{c}") for c in text]).to(device)
 
     for i, dataset in enumerate(datasets):
-
-        val = False if i == 0 else True
-        save_dir = get_feature_dir(args, val=val)
+        use_test_flag = getattr(args, 'use_test', False)
+        val = False if i == 0 else (not use_test_flag)
+        test = False if i == 0 else use_test_flag
+        save_dir = get_feature_dir(args, val=val, test=test)
         os.makedirs(save_dir, exist_ok=True)
         save_name_features = save_dir + 'image_{}_{}'.format('feats',
                                                              'patches_{}_{}'.format(patch_size[0], patch_size[1])

@@ -1,0 +1,36 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE and local agent state
+.idea/
+.vscode/
+.claude/
+
+# Large datasets and model artifacts
+/data/CUB/
+/saved_models/
+*.pth
+*.pth.tar
+*.pt
+*.ckpt
+events.out.tfevents.*
+
+# Generated experiment outputs
+/analysis_outputs/
+/batch_logs/
+*_batch_test_results.csv
+*_batch_test_results.txt
+batch_test_results.csv
+batch_test_results.txt
+
+# Local logs and temporary files
+*.log
+*.tmp
+*.bak

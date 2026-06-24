@@ -39,12 +39,15 @@ concept_paths = {
 }
 
 
-def get_feature_dir(args, val=False):
-    save_dir = args.save_dir + '/{}/{}/{}/{}/'.format(args.dataset, args.clip_version.replace('/', '_'),
-                                                      'Raw',
-                                                      'train' if not val else 'val'
-                                                      )
-
+def get_feature_dir(args, val=False, test=False):
+    if test:
+        split = 'test'
+    elif val:
+        split = 'val'
+    else:
+        split = 'train'
+    save_dir = args.save_dir + '/{}/{}/{}/{}/'.format(
+        args.dataset, args.clip_version.replace('/', '_'), 'Raw', split)
     return save_dir
 
 
@@ -70,7 +73,7 @@ class DualDataset(torch.utils.data.Dataset):
         return len(self.whole_images)
 
 
-def get_loaders(args, preprocess=None, patchify=False, batch_size=128, dual_data=False, cs_path = None):
+def get_loaders(args, preprocess=None, patchify=False, batch_size=128, dual_data=False, cs_path=None, use_test=False):
     """
     Create the loaders for the dataset. The name and other parameters are in the arg variable.
     :param args:
@@ -118,7 +121,7 @@ def get_loaders(args, preprocess=None, patchify=False, batch_size=128, dual_data
                                                 preprocess_val=val_transform,
                                                 load_similarities=not args.compute_similarities,
                                                 patchify=patchify, dual_data=dual_data,
-                                                cs_path= cs_path)
+                                                cs_path=cs_path, use_test=use_test)
     train_sampler = None
 
     # this shuffle thing is new..
@@ -136,7 +139,7 @@ def get_loaders(args, preprocess=None, patchify=False, batch_size=128, dual_data
 
 def data_loader(args, preprocess_train=None, preprocess_val=None,
                 load_similarities=True, patchify=False, dual_data=False,
-                cs_path = None):
+                cs_path=None, use_test=False):
     """
 
     :return: data_train, data_val. Torch tensors. The training and validation data for the chosen dataset.
@@ -169,7 +172,8 @@ def data_loader(args, preprocess_train=None, preprocess_val=None,
             print(os.getcwd())
             print(datasets_paths[name])
             data_train = datasets.ImageFolder(datasets_paths[name] + '/train/', preprocess_train)
-            data_val = datasets.ImageFolder(datasets_paths[name] + '/val/', preprocess_val)
+            val_split = 'test' if use_test else 'val'
+            data_val = datasets.ImageFolder(datasets_paths[name] + '/' + val_split + '/', preprocess_val)
 
         else:
             raise ValueError('Dataset {} not supported (yet?)..'.format(name))
@@ -198,8 +202,8 @@ def data_loader(args, preprocess_train=None, preprocess_val=None,
             data_tensor, target_tensor = torch.load(save_name_features)
             train_datasets.append((data_tensor.cpu().float(), target_tensor.cpu().float()))
 
-            # do the same for validation set
-            save_dir = get_feature_dir(args, val=True)
+            # do the same for validation/test set
+            save_dir = get_feature_dir(args, val=not use_test, test=use_test)
             save_name_features = save_dir + 'image_{}_{}'.format('feats',
                                                                  'patches_{}_{}'.format(args.patch_size[0],
                                                                                         args.patch_size[1])
